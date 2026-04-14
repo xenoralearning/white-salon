@@ -1,0 +1,71 @@
+{
+  "entities": {
+    "Appointment": {
+      "title": "Appointment",
+      "description": "A booking for a salon service",
+      "type": "object",
+      "properties": {
+        "bookingId": { "type": "string", "description": "Unique human-readable booking ID" },
+        "name": { "type": "string", "description": "Customer name" },
+        "phone": { "type": "string", "description": "Customer phone number" },
+        "gender": { "type": "string", "description": "Customer gender" },
+        "serviceIds": { "type": "array", "items": { "type": "string" }, "description": "List of service IDs" },
+        "serviceNames": { "type": "array", "items": { "type": "string" }, "description": "List of service names" },
+        "totalPrice": { "type": "number", "description": "Total price of services" },
+        "totalDuration": { "type": "number", "description": "Total duration in minutes" },
+        "startTime": { "type": "string", "format": "date-time", "description": "Scheduled start time" },
+        "endTime": { "type": "string", "format": "date-time", "description": "Scheduled end time" },
+        "status": { "type": "string", "enum": ["pending", "in-progress", "completed", "cancelled"], "description": "Current status of the appointment" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the booking was created" },
+        "date": { "type": "string", "description": "Booking date (YYYY-MM-DD)" },
+        "qrCodeData": { "type": "string", "description": "Data encoded in the QR code" },
+        "isArrived": { "type": "boolean", "description": "Whether the customer has arrived" }
+      },
+      "required": ["bookingId", "name", "phone", "serviceIds", "serviceNames", "totalPrice", "totalDuration", "startTime", "endTime", "status", "createdAt", "date"]
+    },
+    "Service": {
+      "title": "Service",
+      "description": "A salon service offered to customers",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "malayalam": { "type": "string" },
+        "price": { "type": "number" },
+        "duration": { "type": "number" },
+        "category": { "type": "string", "enum": ["Hair", "Beard", "Face"] },
+        "image": { "type": "string" }
+      },
+      "required": ["name", "price", "duration", "category"]
+    },
+    "Settings": {
+      "title": "Settings",
+      "description": "Global shop settings",
+      "type": "object",
+      "properties": {
+        "shopOpen": { "type": "boolean" },
+        "openingTime": { "type": "string" },
+        "closingTime": { "type": "string" },
+        "pauseBookings": { "type": "boolean" },
+        "emergencyLeave": { "type": "boolean" },
+        "aboutTitle": { "type": "string" },
+        "aboutDescription": { "type": "string" },
+        "aboutImage": { "type": "string" }
+      },
+      "required": ["shopOpen", "openingTime", "closingTime", "pauseBookings", "emergencyLeave"]
+    }
+  },
+  "firestore": {
+    "/appointments/{appointmentId}": {
+      "schema": "Appointment",
+      "description": "Collection of salon appointments"
+    },
+    "/services/{serviceId}": {
+      "schema": "Service",
+      "description": "Collection of available services"
+    },
+    "/settings/{settingId}": {
+      "schema": "Settings",
+      "description": "Global configuration settings"
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "name": "White Salon",
+  "description": "Premium luxury salon booking application with real-time queue management and cinematic design.",
+  "requestFramePermissions": ["camera"]
+}

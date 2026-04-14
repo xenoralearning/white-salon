@@ -1,0 +1,143 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: appointments
+    // Document ID: auto-generated
+    // Fields:
+    //   - bookingId: string (required)
+    //   - name: string (required, 2-50 chars)
+    //   - phone: string (required, 10-15 chars)
+    //   - gender: string (optional)
+    //   - serviceIds: list (required)
+    //   - serviceNames: list (required)
+    //   - totalPrice: number (required, positive)
+    //   - totalDuration: number (required, positive)
+    //   - startTime: string (required, ISO8601)
+    //   - endTime: string (required, ISO8601)
+    //   - status: string (required, 'pending' | 'in-progress' | 'completed' | 'cancelled')
+    //   - createdAt: string (required, ISO8601)
+    //   - date: string (required, YYYY-MM-DD)
+    //   - qrCodeData: string (optional)
+    //   - isArrived: bool (optional)
+    //
+    // Collection: services
+    // Document ID: auto-generated
+    // Fields:
+    //   - name: string (required)
+    //   - malayalam: string (optional)
+    //   - price: number (required)
+    //   - duration: number (required)
+    //   - category: string (required)
+    //   - image: string (optional)
+    //
+    // Collection: settings
+    // Document ID: 'shop'
+    // Fields:
+    //   - shopOpen: bool
+    //   - openingTime: string
+    //   - closingTime: string
+    //   - pauseBookings: bool
+    //   - emergencyLeave: bool
+    //   - aboutTitle: string
+    //   - aboutDescription: string
+    //   - aboutImage: string
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (request.auth.token.email == "whitesalontirur@gmail.com" ||
+         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'));
+    }
+
+    function isValidDateString(dateStr) {
+      return dateStr is string && dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
+    }
+
+    function isPositive(val) {
+      return val is number && val >= 0;
+    }
+
+    function hasOnlyAllowedFields(data, allowedFields) {
+      return data.keys().hasOnly(allowedFields);
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidAppointment(data) {
+      return data.name is string && 
+             data.phone is string && 
+             data.status in ['pending', 'in-progress', 'completed', 'cancelled'];
+    }
+
+    function isValidService(data) {
+      return hasOnlyAllowedFields(data, ['name', 'malayalam', 'price', 'duration', 'category', 'image']) &&
+        data.name is string && data.name.size() > 0 &&
+        isPositive(data.price) && isPositive(data.duration) &&
+        data.category in ['Hair', 'Beard', 'Face'];
+    }
+
+    function isValidSettings(data) {
+      return hasOnlyAllowedFields(data, ['shopOpen', 'openingTime', 'closingTime', 'pauseBookings', 'emergencyLeave', 'aboutTitle', 'aboutDescription', 'aboutImage']) &&
+        data.shopOpen is bool &&
+        data.openingTime is string &&
+        data.closingTime is string &&
+        data.pauseBookings is bool &&
+        data.emergencyLeave is bool &&
+        data.aboutTitle is string &&
+        data.aboutDescription is string &&
+        data.aboutImage is string;
+    }
+
+    function isValidGalleryImage(data) {
+      return hasOnlyAllowedFields(data, ['url', 'createdAt']) &&
+        data.url is string &&
+        isValidDateString(data.createdAt);
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    match /appointments/{appointmentId} {
+      allow read: if true;
+      allow create: if isValidAppointment(request.resource.data);
+      allow update: if isAdmin() && isValidAppointment(request.resource.data);
+      allow delete: if isAdmin() || resource.data.status == 'pending';
+    }
+
+    match /services/{serviceId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidService(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidSettings(request.resource.data);
+    }
+
+    match /test/{docId} {
+      allow read: if true;
+    }
+  }
+}
